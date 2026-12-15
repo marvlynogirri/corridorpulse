@@ -6,6 +6,7 @@ export const INCIDENT_CATEGORIES = ["accident", "roadworks", "flooding", "other"
 export const LEGACY_STATUSES = ["no_queue", "long_queue", "heavy_gridlock", "moving_fast", "fare_hike"] as const;
 
 export type TrafficLevel = (typeof TRAFFIC_LEVELS)[number];
+export type IncidentCategory = (typeof INCIDENT_CATEGORIES)[number];
 export type LegacyStatus = (typeof LEGACY_STATUSES)[number];
 
 // Same mapping the Stage 1 migration used for old rows. fare_hike is not a traffic level.
