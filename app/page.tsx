@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { LABEL, LEVEL_COLOR, LEVEL_LABEL, CRED_LABEL, INCIDENT_LABEL, ageText, getDeviceId, type Stop } from "@/lib/shared";
+import { LEVEL_COLOR, LEVEL_LABEL, CRED_LABEL, INCIDENT_LABEL, ageText, getDeviceId, type Stop } from "@/lib/shared";
 import ReportDrawer from "@/components/ReportDrawer";
 const MapView = dynamic(() => import("@/components/MapView"), { ssr: false });
 const SLUG = "festac-yaba";
@@ -91,7 +91,7 @@ export default function Home() {
                 {s.reports.slice(0, 3).map((r) => (
                   <div key={r.id} className="mt-3 border-t border-slate-800 pt-2 text-sm">
                     <div>
-                      {r.traffic_level ? LEVEL_LABEL[r.traffic_level] ?? r.traffic_level : LABEL[r.status] ?? "Report"}
+                      {r.traffic_level ? LEVEL_LABEL[r.traffic_level] ?? r.traffic_level : r.fare_ngn != null ? "Fare report" : "Report"}
                       {r.fare_ngn != null && ` · ₦${r.fare_ngn}`}
                       <span className="text-slate-400"> · {ageText(r.age_min)}</span>
                     </div>

@@ -37,8 +37,8 @@ check("stop summary exists with a valid level", ["free_flowing", "light", "moder
 check("summary report_count matches the reports listed", s.summary?.report_count === s.reports.length, `${s.summary?.report_count} vs ${s.reports.length}`);
 check("summary names the accident incident", s.summary?.incident?.category === "accident", JSON.stringify(s.summary?.incident));
 check("summary says when it was last updated", !!s.summary?.last_updated_at && typeof s.summary?.last_updated_age_min === "number", JSON.stringify(s.summary));
-check("current screen's fields are still present (status, top)", !!byId[R1]?.status && "top" in s, JSON.stringify(byId[R1]));
-const allowed = new Set(["id","status","traffic_level","incident_category","incident_description","fare_ngn","note","created_at","age_min","confirms","outdated","location_status","credibility","score"]);
+check("legacy fields are gone (status, top)", !("status" in (byId[R1] ?? {})) && !("top" in s), JSON.stringify(byId[R1]));
+const allowed = new Set(["id","traffic_level","incident_category","incident_description","fare_ngn","note","created_at","age_min","confirms","outdated","location_status","credibility","score"]);
 const leaked = Object.keys(byId[R1] ?? {}).filter((k) => !allowed.has(k));
 check("no device id, IP hash or coordinates in the feed", leaked.length === 0, leaked.join(","));
 

@@ -3,7 +3,6 @@ export type Credibility = "NEW" | "COMMUNITY_CONFIRMED" | "CONFLICTING" | "OUTDA
 
 export type Rep = {
   id: string;
-  status: string; // legacy status; the feed fills it in for every report
   traffic_level: string | null; // null for old "Fare Hike" rows
   incident_category: string | null; // null = no incident
   incident_description: string | null;
@@ -32,14 +31,10 @@ export type Stop = {
   name: string;
   lat: number;
   lng: number;
-  top: string | null; // legacy headline; the map still uses it until a later stage
   summary: StopSummary | null; // null = no current reports
   reports: Rep[];
 };
 
-// ---- Legacy labels and colours (still used by the old report drawer and the map) ----
-export const LABEL: Record<string, string> = { no_queue: "No Queue", long_queue: "Long Queue", heavy_gridlock: "Heavy Gridlock", moving_fast: "Moving Fast", fare_hike: "Fare Hike" };
-export const COLOR: Record<string, string> = { no_queue: "#16a34a", moving_fast: "#16a34a", long_queue: "#eab308", heavy_gridlock: "#dc2626", fare_hike: "#dc2626" };
 
 // ---- New labels (Stage 4a): colour is never used without the text label ----
 export const LEVEL_LABEL: Record<string, string> = { free_flowing: "Free Flowing", light: "Light", moderate: "Moderate", heavy: "Heavy", standstill: "Standstill" };
