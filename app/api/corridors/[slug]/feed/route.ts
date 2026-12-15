@@ -3,6 +3,12 @@ import { pool } from "@/lib/db";
 import { HALF_LIFE_MIN } from "@/lib/server";
 export const dynamic = "force-dynamic";
 
+// TEMPORARY (removed when the UI is upgraded): reports made with the new traffic_level have no legacy status,
+// but the current UI only understands legacy statuses. This translates so those reports still display.
+const LEVEL_TO_LEGACY: Record<string, string> = {
+  free_flowing: "no_queue", light: "no_queue", moderate: "long_queue", heavy: "heavy_gridlock", standstill: "heavy_gridlock",
+};
+
 export async function GET(req: Request) {
   const slug = new URL(req.url).pathname.split("/")[3]; // /api/corridors/<slug>/feed (works on any Next version)
   const dir = new URL(req.url).searchParams.get("dir") === "-1" ? -1 : 1;
@@ -26,8 +32,9 @@ export async function GET(req: Request) {
     let s = byStop.get(r.stop_id);
     if (!s) { s = { id: r.stop_id, name: r.name, lat: r.lat, lng: r.lng, top: null, reports: [], tot: {} as Record<string, number> }; byStop.set(r.stop_id, s); }
     if (r.report_id && r.score >= 0.1) {
-      s.reports.push({ id: r.report_id, status: r.status, fare_ngn: r.fare_ngn, note: r.note, confirms: r.confirms, outdated: r.outdated, age_min: Math.round(r.age_min), score: r.score });
-      s.tot[r.status] = (s.tot[r.status] ?? 0) + r.score;
+      const status: string = r.status ?? LEVEL_TO_LEGACY[r.traffic_level] ?? "no_queue";
+      s.reports.push({ id: r.report_id, status, fare_ngn: r.fare_ngn, note: r.note, confirms: r.confirms, outdated: r.outdated, age_min: Math.round(r.age_min), score: r.score });
+      s.tot[status] = (s.tot[status] ?? 0) + r.score;
     }
   }
   let stops = [...byStop.values()].map((s) => {
