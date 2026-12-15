@@ -44,3 +44,7 @@ export type ReportInput = z.infer<typeof ReportBody>;
 export function resolveLevel(b: ReportInput): TrafficLevel | null {
   return b.traffic_level ?? (b.status ? LEGACY_TO_LEVEL[b.status] : null);
 }
+
+// Voting
+export const ReportId = z.string().uuid();
+export const VoteBody = z.object({ value: z.union([z.literal(1), z.literal(-1)]) }).strict();
