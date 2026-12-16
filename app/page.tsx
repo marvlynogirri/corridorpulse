@@ -1,31 +1,46 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { LEVEL_COLOR, LEVEL_LABEL, CRED_LABEL, INCIDENT_LABEL, ageText, getDeviceId, type Stop } from "@/lib/shared";
+import AppHeader from "@/components/AppHeader";
+import BottomNav from "@/components/BottomNav";
+import CorridorCard from "@/components/CorridorCard";
 import ReportDrawer from "@/components/ReportDrawer";
+import StopCard from "@/components/StopCard";
+import TrafficOverview from "@/components/TrafficOverview";
+import { getDeviceId, type Stop } from "@/lib/shared";
 const MapView = dynamic(() => import("@/components/MapView"), { ssr: false });
 const SLUG = "festac-yaba";
 const hdr = () => ({ "content-type": "application/json", "x-device-id": getDeviceId() });
 
+type Feed = { dir: 1 | -1; stops: Stop[]; fetchedAt: string };
+
+// "Festac 1st Gate → Yaba Terminal · 5 stops", built from the real stops the feed returned
+function routeDetail(stops: Stop[], reversed: boolean): string {
+  if (!stops.length) return "Loading route…";
+  const seq = reversed ? [...stops].reverse() : stops;
+  return `${seq[0].name} → ${seq[seq.length - 1].name} · ${seq.length} stops`;
+}
+
 export default function Home() {
   const [dir, setDir] = useState<1 | -1>(1);
-  const [stops, setStops] = useState<Stop[]>([]);
-  const [fetchedAt, setFetchedAt] = useState("");
+  const [feed, setFeed] = useState<Feed | null>(null);
   const [view, setView] = useState<"list" | "map">("list");
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState("");
   const [voteMsg, setVoteMsg] = useState<Record<string, string>>({});
+  const [now, setNow] = useState(0);
 
   const load = useCallback(async () => {
     try {
       const r = await fetch(`/api/corridors/${SLUG}/feed?dir=${dir}`);
       if (!r.ok) throw new Error();
       const j = await r.json();
-      setStops(j.stops); setFetchedAt(j.fetched_at ?? ""); setErr("");
-    } catch { setErr("Can't reach the server and nothing is saved yet."); }
+      setFeed({ dir: j.dir, stops: j.stops, fetchedAt: j.fetched_at ?? "" }); setErr(""); setNow(Date.now());
+    } catch { setErr("Can't reach the server. If you've opened the app before, the last saved data may be shown."); }
   }, [dir]);
 
   useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 15000); return () => clearInterval(t); }, [load]);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
   useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
 
   // Shows the server's reason when a vote is refused (own report, expired, voting too fast)
@@ -45,73 +60,53 @@ export default function Home() {
     load();
   }
 
-  const asOf = fetchedAt ? new Date(fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  // Never show one direction's data under the other direction's heading (the old data stays until the new answer arrives)
+  const ready = feed !== null && feed.dir === dir;
+  const stops = ready ? feed.stops : [];
+  const fetched = ready && feed.fetchedAt ? new Date(feed.fetchedAt) : null;
+  const asOf = fetched ? fetched.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  const outOfDate = !!fetched && now > 0 && now - fetched.getTime() > 120000; // the phone refreshes every 15 s, so 2 minutes means it can't
+  const known = feed?.stops ?? [];
 
   return (
-    <main className="mx-auto max-w-md p-4 pb-28">
-      <h1 className="text-2xl font-bold">CorridorPulse</h1>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <button onClick={() => setDir(1)} className={`rounded-xl p-3 text-sm font-semibold ${dir === 1 ? "bg-white text-slate-900" : "bg-slate-800"}`}>Festac → Yaba</button>
-        <button onClick={() => setDir(-1)} className={`rounded-xl p-3 text-sm font-semibold ${dir === -1 ? "bg-white text-slate-900" : "bg-slate-800"}`}>Yaba → Festac</button>
-      </div>
-      <div className="mt-2 flex items-center justify-between">
-        <button onClick={() => setView(view === "list" ? "map" : "list")} className="text-sm underline text-slate-300">{view === "list" ? "Show map" : "Show list"}</button>
-        {asOf && <span className="text-xs text-slate-400">Data as of {asOf}</span>}
-      </div>
-      {err && <p className="mt-2 rounded bg-red-900 p-2 text-sm">{err}</p>}
+    <div className="min-h-screen">
+      <AppHeader onReport={() => setOpen(true)} />
+      <main className="mx-auto w-full max-w-md px-4 pb-36 pt-5 md:max-w-5xl md:px-6 md:pb-12">
+        <div className="md:grid md:grid-cols-[22rem_minmax(0,1fr)] md:items-start md:gap-8">
+          <aside className="md:sticky md:top-24">
+            <section aria-labelledby="corridor-heading">
+              <h2 id="corridor-heading" className="font-heading text-xl font-bold">Choose your corridor</h2>
+              <div className="mt-3 space-y-3">
+                <CorridorCard title="Festac → Yaba" detail={routeDetail(known, feed !== null && feed.dir !== 1)} selected={dir === 1} onSelect={() => setDir(1)} />
+                <CorridorCard title="Yaba → Festac" detail={routeDetail(known, feed !== null && feed.dir !== -1)} selected={dir === -1} onSelect={() => setDir(-1)} />
+              </div>
+            </section>
+            <TrafficOverview stops={stops} title={dir === 1 ? "Festac → Yaba" : "Yaba → Festac"} loading={!ready && !err} asOf={asOf} outOfDate={outOfDate} />
+          </aside>
 
-      {view === "map" ? <div className="mt-3"><MapView stops={stops} /></div> : (
-        <div className="mt-3 space-y-3">
-          {stops.map((s) => {
-            const sum = s.summary;
-            const badgeText = sum ? (sum.level ? LEVEL_LABEL[sum.level] ?? sum.level : "No traffic level") : "No recent reports";
-            const badgeColor = sum?.level ? LEVEL_COLOR[sum.level] ?? "#94a3b8" : "#94a3b8";
-            return (
-              <section key={s.id} className="rounded-2xl bg-slate-900 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-semibold">{s.name}</h2>
-                  <span className="rounded-full px-3 py-1 text-xs font-bold text-black" style={{ background: badgeColor }}>{badgeText}</span>
-                </div>
-
-                {sum && (
-                  <p className="mt-1 text-xs text-slate-400">
-                    {sum.credibility ? `${CRED_LABEL[sum.credibility]} · ` : ""}
-                    {sum.report_count} current {sum.report_count === 1 ? "report" : "reports"} · Updated {ageText(sum.last_updated_age_min)}
-                  </p>
-                )}
-
-                {sum?.incident && (
-                  <div className="mt-2 rounded-lg bg-slate-800 p-2 text-sm">
-                    <span className="font-semibold">Incident: {INCIDENT_LABEL[sum.incident.category] ?? sum.incident.category}</span>
-                    <span className="text-slate-400"> · {ageText(sum.incident.age_min)} · {CRED_LABEL[sum.incident.credibility]}</span>
-                    {sum.incident.description && <div className="text-slate-300">{sum.incident.description}</div>}
-                  </div>
-                )}
-
-                {s.reports.slice(0, 3).map((r) => (
-                  <div key={r.id} className="mt-3 border-t border-slate-800 pt-2 text-sm">
-                    <div>
-                      {r.traffic_level ? LEVEL_LABEL[r.traffic_level] ?? r.traffic_level : r.fare_ngn != null ? "Fare report" : "Report"}
-                      {r.fare_ngn != null && ` · ₦${r.fare_ngn}`}
-                      <span className="text-slate-400"> · {ageText(r.age_min)}</span>
-                    </div>
-                    <div className="text-xs text-slate-400">{CRED_LABEL[r.credibility]}{r.location_status === "verified_nearby" ? " · Reporter was nearby" : ""}</div>
-                    {r.note && <div className="text-slate-300">{r.note}</div>}
-                    <div className="mt-1 flex gap-2">
-                      <button onClick={() => vote(r.id, 1)} className="rounded-lg bg-slate-800 px-3 py-2">Still accurate ({r.confirms})</button>
-                      <button onClick={() => vote(r.id, -1)} className="rounded-lg bg-slate-800 px-3 py-2">Outdated ({r.outdated})</button>
-                    </div>
-                    {voteMsg[r.id] && <p className="mt-1 text-xs text-red-300">{voteMsg[r.id]}</p>}
-                  </div>
-                ))}
-              </section>
-            );
-          })}
+          <section className="mt-6 md:mt-0" aria-labelledby="stops-heading">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="stops-heading" className="font-heading text-xl font-bold">{view === "map" ? "Map" : "Stops"}</h2>
+              <div role="group" aria-label="View" className="hidden gap-1 rounded-ctl bg-surface-2 p-1 md:grid md:grid-cols-2">
+                <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")} className={`btn !min-h-[40px] !px-4 !text-sm ${view === "list" ? "bg-surface shadow-card" : ""}`}>List</button>
+                <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")} className={`btn !min-h-[40px] !px-4 !text-sm ${view === "map" ? "bg-surface shadow-card" : ""}`}>Map</button>
+              </div>
+            </div>
+            {err && <p role="alert" className="mt-3 rounded-ctl border-2 border-danger bg-surface p-3 text-sm font-medium text-danger">{err}</p>}
+            {view === "map" ? (
+              <div className="mt-3"><MapView stops={stops} /></div>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {!ready && !err && <p className="card p-4 text-sm text-muted">Loading stops…</p>}
+                {stops.map((s) => <StopCard key={s.id} stop={s} voteMsg={voteMsg} onVote={vote} />)}
+              </div>
+            )}
+          </section>
         </div>
-      )}
+      </main>
 
-      <button onClick={() => setOpen(true)} className="fixed bottom-5 left-1/2 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl bg-yellow-400 p-4 text-lg font-bold text-black shadow-lg">Report now</button>
+      <BottomNav view={view} onView={setView} onReport={() => setOpen(true)} />
       {open && <ReportDrawer stops={stops} dir={dir} onClose={() => setOpen(false)} onDone={() => { setOpen(false); load(); }} />}
-    </main>
+    </div>
   );
 }

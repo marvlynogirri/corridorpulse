@@ -1,7 +1,25 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
-export const metadata: Metadata = { title: "CorridorPulse", description: "Live crowdsourced traffic and fares: Festac ↔ Mile 2 ↔ Yaba", manifest: "/manifest.json", icons: { apple: "/icon-192.png" } };
-export const viewport: Viewport = { themeColor: "#0f172a", width: "device-width", initialScale: 1 };
+import { Inter, Space_Grotesk } from "next/font/google";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-heading", display: "swap" });
+
+export const metadata: Metadata = { title: "CorridorPulse", description: "The heartbeat of the commute. Live commuter reports for Festac ↔ Mile 2 ↔ Yaba.", manifest: "/manifest.json", icons: { apple: "/icon-192.png" } };
+export const viewport: Viewport = {
+  width: "device-width", initialScale: 1, viewportFit: "cover",
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#F2F0E9" }, { media: "(prefers-color-scheme: dark)", color: "#171B20" }],
+};
+
+// Runs before the page paints, so there is no white flash: use the saved choice, otherwise the phone's setting.
+const themeScript = `try{var t=localStorage.getItem("cp_theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (<html lang="en"><body className="bg-slate-950 text-white">{children}</body></html>);
+  return (
+    // suppressHydrationWarning: the script above (and browser extensions) edit <html> before React loads
+    <html lang="en" className={`${inter.variable} ${grotesk.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+      <body>{children}</body>
+    </html>
+  );
 }

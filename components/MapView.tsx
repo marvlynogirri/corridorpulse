@@ -56,7 +56,7 @@ export default function MapView({ stops }: { stops: Stop[] }) {
     <div>
       <div ref={el} className="h-[60vh] w-full rounded-xl" />
       {/* Colour is never the only signal: every colour has its name beside it */}
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         {Object.keys(LEVEL_LABEL).map((k) => (
           <li key={k} className="flex items-center gap-1">
             <span className="inline-block h-3 w-3 rounded-full" style={{ background: LEVEL_COLOR[k] }} />{LEVEL_LABEL[k]}

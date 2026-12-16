@@ -38,7 +38,8 @@ export type Stop = {
 
 // ---- New labels (Stage 4a): colour is never used without the text label ----
 export const LEVEL_LABEL: Record<string, string> = { free_flowing: "Free Flowing", light: "Light", moderate: "Moderate", heavy: "Heavy", standstill: "Standstill" };
-export const LEVEL_COLOR: Record<string, string> = { free_flowing: "#16a34a", light: "#84cc16", moderate: "#eab308", heavy: "#f97316", standstill: "#ef4444" };
+export const LEVEL_COLOR: Record<string, string> = { free_flowing: "#23865B", light: "#168C91", moderate: "#D99A22", heavy: "#D96B35", standstill: "#CF4545" };
+export const LEVEL_ORDER = ["free_flowing", "light", "moderate", "heavy", "standstill"] as const; // mildest to worst
 
 export const CRED_LABEL: Record<Credibility, string> = {
   NEW: "New report",

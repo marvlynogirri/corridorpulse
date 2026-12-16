@@ -1,3 +1,100 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ============ CorridorPulse design tokens: "Lagos Street Modern" ============
+   Light is the default. [data-theme="dark"] swaps the values (set by the script in app/layout.tsx).
+   Spacing scale = Tailwind's (4px steps). Breakpoints = Tailwind's: sm 640, md 768, lg 1024. */
+:root {
+  /* brand */
+  --asphalt: #20252B; --danfo: #F5B800; --ivory: #F2F0E9; --green: #3D7773; --red: #D95745;
+
+  /* light theme */
+  --bg: #F2F0E9; --surface: #FFFFFF; --surface-2: #EAE9E2;
+  --fg: #20252B; --muted: #59636E;
+  --primary: #F5B800; --on-primary: #20252B; --accent: #3D7773;
+  --border: #D9D9D2; --border-strong: #8C9399;
+  --selected-bg: #FFF4CC; --focus: #20252B;
+  --hero-bg: #20252B; --hero-fg: #F2F0E9; --hero-muted: #B9C0C7;
+  --danger: #B3321F;
+
+  /* traffic statuses (same in both themes; always shown with text + a bar meter) */
+  --lvl-free: #23865B; --lvl-light: #168C91; --lvl-moderate: #D99A22; --lvl-heavy: #D96B35; --lvl-standstill: #CF4545;
+
+  /* shape + depth */
+  --radius-card: 14px; --radius-ctl: 12px;
+  --shadow-1: 0 1px 2px rgba(32, 37, 43, 0.08);
+  --shadow-2: 0 -6px 24px rgba(32, 37, 43, 0.14);
+}
+[data-theme="dark"] {
+  --bg: #171B20; --surface: #20252B; --surface-2: #292F36;
+  --fg: #F2F0E9; --muted: #A9B1B9;
+  --accent: #70AAA2;
+  --border: #3B434B; --border-strong: #6B747D;
+  --selected-bg: #3A3722; --focus: #F2F0E9;
+  --hero-bg: #292F36; --hero-fg: #F2F0E9; --hero-muted: #A9B1B9;
+  --danger: #F08A7A;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 -6px 24px rgba(0, 0, 0, 0.5);
+}
+@supports (color: color-mix(in srgb, red 10%, blue)) {
+  :root { --selected-bg: color-mix(in srgb, var(--primary) 16%, var(--surface)); }
+  [data-theme="dark"] { --selected-bg: color-mix(in srgb, var(--primary) 16%, var(--surface)); }
+}
+
+html { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body), system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+@layer components {
+  /* ---- buttons ---- */
+  .btn { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 0.5rem; border-radius: var(--radius-ctl);
+    padding: 0.5rem 1rem; font-family: var(--font-heading), system-ui, sans-serif; font-weight: 700; font-size: 1rem; line-height: 1.2; transition: background 0.12s, transform 0.05s; }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--primary); color: var(--on-primary); }
+  .btn-primary:hover { filter: brightness(0.95); }
+  .btn-secondary { background: var(--surface); color: var(--fg); border: 1.5px solid var(--border-strong); }
+  .btn-secondary:hover { background: var(--surface-2); }
+
+  /* ---- form controls ---- */
+  .input { width: 100%; min-height: 48px; border-radius: var(--radius-ctl); border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--fg); padding: 0.625rem 0.875rem; font-size: 1rem; }
+  .input::placeholder { color: var(--muted); }
+
+  /* ---- cards ---- */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-1); }
+  .card-hero { background: var(--hero-bg); color: var(--hero-fg); border-radius: var(--radius-card); }
+  .card-stripe { border-left: 5px solid var(--lvl, var(--border-strong)); }
+
+  /* ---- corridor choice cards ---- */
+  .choice { display: flex; width: 100%; min-height: 76px; align-items: center; gap: 0.875rem; text-align: left; padding: 0.875rem 1rem;
+    border: 2px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); color: var(--fg); transition: background 0.12s, border-color 0.12s; }
+  .choice:hover { background: var(--surface-2); }
+  .choice:active { transform: scale(0.995); }
+  .choice[aria-pressed="true"] { background: var(--selected-bg); border-color: var(--primary); }
+
+  /* ---- traffic level badge: tinted fill, dark/light text (always readable), status colour in border + bar meter ---- */
+  [data-level="free_flowing"] { --lvl: var(--lvl-free); }
+  [data-level="light"] { --lvl: var(--lvl-light); }
+  [data-level="moderate"] { --lvl: var(--lvl-moderate); }
+  [data-level="heavy"] { --lvl: var(--lvl-heavy); }
+  [data-level="standstill"] { --lvl: var(--lvl-standstill); }
+  .badge-level { display: inline-flex; align-items: center; gap: 0.5rem; border: 2px solid var(--lvl, var(--border-strong)); border-radius: 9999px;
+    padding: 0.25rem 0.75rem; font-size: 0.9375rem; font-weight: 700; line-height: 1.2; color: var(--fg); background: var(--surface-2); }
+  @supports (color: color-mix(in srgb, red 10%, blue)) {
+    .badge-level { background: color-mix(in srgb, var(--lvl, var(--border-strong)) 14%, var(--surface)); }
+  }
+  .meter { display: inline-flex; align-items: flex-end; gap: 2px; }
+  .meter i { display: block; width: 5px; border-radius: 1px; background: var(--border-strong); }
+  .meter i.on { background: var(--lvl); }
+  .meter i:nth-child(1) { height: 6px; } .meter i:nth-child(2) { height: 9px; } .meter i:nth-child(3) { height: 12px; }
+  .meter i:nth-child(4) { height: 15px; } .meter i:nth-child(5) { height: 18px; }
+
+  /* ---- credibility badge: neutral colours + square-ish shape, so it never looks like a severity colour ---- */
+  .badge-cred { display: inline-flex; align-items: center; gap: 0.375rem; border: 1.5px solid var(--border-strong); border-radius: 0.5rem;
+    padding: 0.125rem 0.5rem; font-size: 0.8125rem; font-weight: 600; color: var(--fg); background: transparent; }
+  .badge-cred[data-cred="COMMUNITY_CONFIRMED"] { background: var(--surface-2); border-color: var(--fg); }
+  .badge-cred[data-cred="CONFLICTING"] { border-style: dashed; border-color: var(--fg); }
+  .badge-cred[data-cred="OUTDATED"] { color: var(--muted); }
+}
