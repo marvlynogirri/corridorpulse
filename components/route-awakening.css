@@ -1,0 +1,45 @@
+/* Route Awakening: the opening animation. Everything is scoped to .ra-* so it cannot touch the app's own styles. */
+.ra-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #171B20;           /* Asphalt: fixed, so the animation looks the same in both themes */
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: contain;
+  /* Failsafe: if the script never runs, the scene still disappears by itself after 6 seconds */
+  animation: ra-failsafe 0.01s linear 6s forwards;
+}
+@keyframes ra-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+
+/* Set by the inline script: skip when already seen this session, or when reduced motion is requested */
+.ra-overlay[data-intro="skip"], .ra-overlay[data-intro="done"] { display: none; }
+@media (prefers-reduced-motion: reduce) { .ra-overlay { display: none; } }
+
+.ra-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+
+/* While the page is still loading (before the script takes over) the favicon's glow beats gently */
+.ra-overlay:not([data-running]) .ra-halo { animation: ra-beat 0.8s ease-in-out infinite; }
+@keyframes ra-beat { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.7; } }
+
+.ra-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.ra-skip {
+  position: absolute;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 240, 233, 0.35);
+  background: rgba(23, 27, 32, 0.6);
+  color: #F2F0E9;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.ra-skip:hover { background: rgba(242, 240, 233, 0.12); }
+.ra-skip:focus-visible { outline: 3px solid #F5B800; outline-offset: 2px; }
