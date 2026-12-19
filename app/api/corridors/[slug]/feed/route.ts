@@ -9,16 +9,19 @@ export async function GET(req: Request) {
   const slug = url.pathname.split("/")[3]; // /api/corridors/<slug>/feed (works on any Next version)
   const dir = url.searchParams.get("dir") === "-1" ? -1 : 1;
 
-  // The database only fetches reports young enough to matter. All scoring and labelling happens in lib/credibility.ts.
+  // Stops come from route_stops (a route's ordered stops). A route that drives through a stop the opposite way (travel_sign -1)
+  // reads that stop's reports for the opposite direction. The database only fetches reports young enough to matter. All scoring and labelling happens in lib/credibility.ts.
   const { rows } = await pool.query(
-    `SELECT s.id stop_id, s.name, s.seq_order, ST_Y(s.geom::geometry) lat, ST_X(s.geom::geometry) lng,
+    `SELECT s.id stop_id, s.name, rs.position AS seq_order, ST_Y(s.geom::geometry) lat, ST_X(s.geom::geometry) lng,
             r.id report_id, r.traffic_level, r.incident_category, r.incident_description, r.fare_ngn, r.note,
             r.confirms, r.outdated, r.location_status, r.gps_accuracy_m, r.created_at,
             (extract(epoch FROM now() - r.created_at) / 60)::float8 age_min
-     FROM corridors c JOIN stops s ON s.corridor_id = c.id
-     LEFT JOIN reports r ON r.stop_id = s.id AND r.direction = $2 AND r.archived_at IS NULL
+     FROM corridors c
+     JOIN route_stops rs ON rs.route_id = c.id
+     JOIN stops s ON s.id = rs.stop_id AND s.is_active
+     LEFT JOIN reports r ON r.stop_id = s.id AND r.direction = ($2::int * rs.travel_sign) AND r.archived_at IS NULL
           AND r.created_at > now() - make_interval(mins => $3::int)
-     WHERE c.slug = $1 ORDER BY s.seq_order`,
+     WHERE c.slug = $1 AND c.is_active ORDER BY rs.position`,
     [slug, dir, CRED.MAX_AGE_MIN]
   );
   if (!rows.length) return NextResponse.json({ error: "Corridor not found" }, { status: 404 });
