@@ -6,7 +6,9 @@ import RouteAwakening from "@/components/RouteAwakening";
 const inter = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-heading", display: "swap" });
 
-export const metadata: Metadata = { title: "CorridorPulse", description: "The heartbeat of the commute. Live commuter reports for Festac ↔ Mile 2 ↔ Yaba.", manifest: "/manifest.json", icons: { apple: "/icon-192.png" } };
+export const metadata: Metadata = { title: "CorridorPulse", description: "The heartbeat of the commute. Live commuter reports for Festac ↔ Mile 2 ↔ Yaba.", manifest: "/manifest.json", icons: { apple: "/icon-192.png" },  verification: {
+  google: 'hXzlGvi2jcavQG-oH9gO7EqDIYEpGJAARl9CBDm2YZQ',
+},};
 export const viewport: Viewport = {
   width: "device-width", initialScale: 1, viewportFit: "cover",
   themeColor: [{ media: "(prefers-color-scheme: light)", color: "#F2F0E9" }, { media: "(prefers-color-scheme: dark)", color: "#171B20" }],
